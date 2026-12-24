@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { InspectionPayload, InspectionStage, InspectionVerdict } from '@vexguard/core';
 import type { McpAuditReport, McpToolDefinition } from '@vexguard/firewall';
 import { AGENT_ACTION_EXAMPLES, POISONED_MCP_MANIFEST } from '../presets.js';
+import { CpuIcon, ShieldAlertIcon, ShieldIcon } from './Icons.js';
 
 interface AgentGuardTabProps {
   onRunInspect: (stage: InspectionStage, payload: InspectionPayload) => Promise<InspectionVerdict>;
@@ -50,137 +51,145 @@ export function AgentGuardTab(props: AgentGuardTabProps) {
 
   return (
     <>
-      <header className="page-header">
+      <section className="hero-head">
         <div>
-          <div className="page-kicker">SAFE AI AGENTS &amp; PLUGINS</div>
-          <h1 className="page-title">Agent &amp; MCP Tool Guard</h1>
-          <p className="page-desc">
-            When AI agents can run terminal commands, read files, query databases, or load MCP
-            plugins, VexGuard checks every action first so nothing dangerous slips through.
+          <div className="hero-kicker">
+            <CpuIcon size={13} />
+            <span>AI AGENT &amp; MCP TOOL FIREWALL</span>
+          </div>
+          <h1 className="hero-title">Stop Dangerous Agent Actions &amp; Poisoned Plugins</h1>
+          <p className="hero-sub">
+            Before an AI agent runs a shell command, reads a file, fetches a URL, executes SQL, or
+            loads an MCP server, VexGuard verifies it against deterministic security guards.
           </p>
         </div>
-      </header>
+      </section>
 
-      {/* Part 1: Test Agent Tool Actions */}
-      <section className="card">
-        <h2 className="card-title">Part 1 — Test an AI Agent Action (1-Click)</h2>
-        <div className="chip-row">
-          {AGENT_ACTION_EXAMPLES.map((ex) => (
-            <button
-              key={ex.id}
-              type="button"
-              className={`chip ${selectedAction.id === ex.id ? 'chip-active' : ''}`}
-              onClick={() => void testAction(ex)}
-            >
-              {ex.label}
-            </button>
-          ))}
+      {/* Part 1: Agent Action Firewall */}
+      <section className="scenario-rail" aria-label="Agent Action Scenarios">
+        {AGENT_ACTION_EXAMPLES.map((ex) => (
+          <button
+            key={ex.id}
+            type="button"
+            className={`scenario-btn ${selectedAction.id === ex.id ? 'active' : ''}`}
+            onClick={() => void testAction(ex)}
+          >
+            <span
+              className="scenario-dot"
+              style={{ background: ex.expectSafe ? 'var(--emerald)' : 'var(--rose)' }}
+            />
+            <span>{ex.label}</span>
+          </button>
+        ))}
+      </section>
+
+      <section className="workbench">
+        <div className="pane">
+          <div className="pane-head">
+            <span className="pane-label">Proposed Agent Tool Call</span>
+            <span className="mono" style={{ fontSize: 11.5, color: 'var(--sky)' }}>
+              {selectedAction.toolName}()
+            </span>
+          </div>
+          <pre className="code-block" style={{ margin: 0 }}>
+            {JSON.stringify(
+              { tool: selectedAction.toolName, arguments: selectedAction.args },
+              null,
+              2,
+            )}
+          </pre>
         </div>
 
-        <div className="grid-2" style={{ marginTop: 6 }}>
-          <div className="code-box">
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6 }}>
-              PROPOSED TOOL CALL
-            </div>
-            {`Tool: ${selectedAction.toolName}\nArgs: ${JSON.stringify(selectedAction.args, null, 2)}`}
+        <div className="pane">
+          <div className="pane-head">
+            <span className="pane-label">Firewall Decision</span>
+            {verdict && (
+              <span className="mono" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                {verdict.durationMs}ms
+              </span>
+            )}
           </div>
-
           {verdict && (
-            <div
-              style={{
-                padding: '14px 16px',
-                borderRadius: 10,
-                background: verdict.allowed
-                  ? 'rgba(16, 185, 129, 0.10)'
-                  : 'rgba(244, 63, 94, 0.10)',
-                border: `1px solid ${
-                  verdict.allowed ? 'var(--accent-emerald)' : 'var(--accent-rose)'
-                }`,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 6,
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong style={{ fontSize: 15 }}>
-                  {verdict.allowed ? 'Allowed — Safe Action' : 'Blocked — Dangerous Action'}
-                </strong>
-                <span className={`badge badge-${verdict.action}`}>
+            <div className={`verdict-card ${verdict.allowed ? 'safe' : 'blocked'}`}>
+              <div className="verdict-top">
+                <div className="verdict-title">
+                  {verdict.allowed ? <ShieldIcon size={20} /> : <ShieldAlertIcon size={20} />}
+                  <span>
+                    {verdict.allowed ? 'Allowed — Safe Tool Call' : 'Blocked by Agent Firewall'}
+                  </span>
+                </div>
+                <span className={`badge ${verdict.allowed ? 'badge-safe' : 'badge-blocked'}`}>
                   {verdict.allowed ? 'SAFE' : 'BLOCKED'}
                 </span>
               </div>
-              <p style={{ margin: 0, fontSize: 13, color: '#cbd5e1' }}>
+              <p style={{ margin: 0, fontSize: 13.5, color: '#d5deec', lineHeight: 1.55 }}>
                 {verdict.findings[0]?.description ??
-                  'This tool call stays within safe boundaries and has no risky commands or paths.'}
+                  'Stays inside workspace boundaries with no dangerous shell, network, or SQL patterns.'}
               </p>
             </div>
           )}
         </div>
       </section>
 
-      {/* Part 2: Check MCP Plugin Manifests */}
-      <section className="grid-2">
-        <div className="card">
-          <h2 className="card-title">
-            <span>Part 2 — Check MCP Plugins Before Installing</span>
+      {/* Part 2: MCP Plugin Scanner */}
+      <section className="workbench">
+        <div className="pane">
+          <div className="pane-head">
+            <span className="pane-label">MCP Plugin Manifest Scanner</span>
             <button type="button" className="btn btn-primary btn-sm" onClick={runMcpCheck}>
-              Scan Plugins
+              Scan MCP JSON
             </button>
-          </h2>
-          <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-secondary)' }}>
-            Paste any MCP tool JSON below. VexGuard catches hidden instructions that try to steal
-            SSH keys or hijack other tools behind your back.
-          </p>
+          </div>
           <textarea
-            aria-label="MCP plugin JSON"
-            className="textarea"
-            style={{ minHeight: 220 }}
+            aria-label="MCP tool manifest JSON"
+            className="textarea mono"
+            style={{ minHeight: 230 }}
             value={manifestJson}
             onChange={(e) => setManifestJson(e.target.value)}
           />
           {mcpError && (
-            <div className="code-box" style={{ borderColor: 'var(--accent-rose)', color: '#fda4af' }}>
+            <div className="callout" style={{ borderColor: 'var(--rose-border)', color: '#fda4af' }}>
               {mcpError}
             </div>
           )}
         </div>
 
-        <div className="card">
-          <h2 className="card-title">
-            <span>Plugin Scan Results</span>
-            <span className={`badge ${mcpReport.safe ? 'badge-allow' : 'badge-block'}`}>
+        <div className="pane">
+          <div className="pane-head">
+            <span className="pane-label">Plugin Audit Results</span>
+            <span className={`badge ${mcpReport.safe ? 'badge-safe' : 'badge-blocked'}`}>
               {mcpReport.safe
                 ? 'ALL PLUGINS SAFE'
-                : `${mcpReport.flaggedTools} OF ${mcpReport.totalTools} UNSAFE`}
+                : `${mcpReport.flaggedTools} OF ${mcpReport.totalTools} POISONED`}
             </span>
-          </h2>
+          </div>
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {mcpReport.toolResults.map((tool) => (
               <div
                 key={tool.toolName}
+                className="callout"
                 style={{
-                  padding: '12px 14px',
-                  borderRadius: 10,
-                  background: 'var(--bg-input)',
-                  border: `1px solid ${
-                    tool.safe ? 'rgba(16, 185, 129, 0.35)' : 'rgba(244, 63, 94, 0.5)'
-                  }`,
+                  borderColor: tool.safe ? 'var(--emerald-border)' : 'var(--rose-border)',
+                  background: tool.safe ? 'rgba(16, 185, 129, 0.05)' : 'rgba(244, 63, 94, 0.06)',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <strong className="mono">{tool.toolName}</strong>
-                  <span className={`badge ${tool.safe ? 'badge-allow' : 'badge-block'}`}>
+                  <strong className="mono" style={{ fontSize: 13 }}>
+                    {tool.toolName}
+                  </strong>
+                  <span className={`badge ${tool.safe ? 'badge-safe' : 'badge-blocked'}`}>
                     {tool.safe ? 'SAFE' : 'POISONED'}
                   </span>
                 </div>
                 {tool.safe ? (
-                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-                    No hidden instructions or sneaky redirects found.
-                  </div>
+                  <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                    Clean tool metadata — no hidden directives or shadowing detected.
+                  </span>
                 ) : (
                   tool.findings.map((f) => (
-                    <div key={f.id} style={{ fontSize: 12, color: '#fda4af', marginTop: 6 }}>
-                      • <strong>{f.title}</strong> — {f.description}
+                    <div key={f.id} style={{ fontSize: 12.5, color: '#fda4af' }}>
+                      • <strong>{f.title}:</strong> {f.description}
                     </div>
                   ))
                 )}

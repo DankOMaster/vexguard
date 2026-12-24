@@ -16,40 +16,116 @@
 
 ---
 
-## Try It in 30 Seconds
+## Live Interactive Control Center
 
-```bash
-npm install
-npm run build
-
-# 1. Launch the interactive Web Control Center (works offline in your browser!)
-npm run dev:dashboard
-
-# 2. Run the 32-probe OWASP LLM Top 10 & Agentic red-team suite
-node packages/cli/dist/bin.js redteam
-
-# 3. Scan any repo, .cursorrules, SKILL.md, or mcp.json for hidden attacks & leaked keys
-node packages/cli/dist/bin.js scan .
-
-# 4. Start the drop-in OpenAI / Anthropic / Ollama security proxy on :8787
-node packages/cli/dist/bin.js proxy --port 8787
-```
-
----
-
-## Live Web Security Control Center
-
-Run `npm run dev:dashboard` to open the futuristic dark-mode Control Center — test real attacks in 1 click, preview reversible secret masking, audit MCP plugins, or stream live traffic from `vexguard proxy`:
+Launch the built-in dark-mode workbench to test hidden prompt attacks, preview reversible secret masking, scan MCP plugins, or stream live proxy events — **works offline in your browser with zero API keys required**:
 
 <p align="center">
-  <img src="./docs/assets/dashboard-preview.png" alt="VexGuard Control Center — Quick Test & Attack Detection" width="100%" />
+  <img src="./docs/assets/dashboard-preview.png" alt="VexGuard Interactive Security Workbench — Hidden Prompt Attack Uncovered" width="100%" />
 </p>
 
 ---
 
-## Why VexGuard?
+## How to Use VexGuard (Step-by-Step)
 
-Modern AI apps, RAG pipelines, and autonomous MCP agents introduce attack surfaces traditional WAFs cannot see:
+> Full reference with all options, middleware recipes, and YAML firewall policies: **[docs/USAGE.md](./docs/USAGE.md)**
+
+### Step 1: Clone & Build
+
+```bash
+git clone https://github.com/DankOMaster/vexguard.git
+cd vexguard
+npm install
+npm run build
+```
+
+### Step 2: Pick How You Want to Use It
+
+#### Option A — Try the Interactive Web Control Center (30 Seconds)
+
+```bash
+npm run dev:dashboard
+# Open http://127.0.0.1:5173
+```
+
+- **Test Shield:** Click any real-world scenario (e.g., *Hidden Prompt Attack*, *Accidental Secret Leak*, *Rogue AI Agent Action*) or paste your own prompt.
+- **Mask Secrets:** Watch 40+ secret & PII types get masked into `<VG_*>` placeholders upstream and selectively restored on the reply.
+- **Agent Guard:** Verify agent tool calls (shell, file paths, SSRF, SQL) and audit MCP plugin manifests before installing them.
+- **Live Monitor:** Switch protection levels (*Relaxed*, *Recommended*, *Maximum*, *Watch Only*) or connect live to your local proxy.
+
+#### Option B — Drop-In Security Proxy (Zero Code Changes)
+
+Protect any existing **OpenAI**, **Anthropic**, or **Ollama** app by pointing its base URL at VexGuard:
+
+```bash
+# Start VexGuard Proxy with persistent SQLite audit logging
+node packages/cli/dist/bin.js proxy --port 8787 --sqlite .vexguard/audit.sqlite
+```
+
+Then set one environment variable in your app:
+
+```bash
+export OPENAI_BASE_URL=http://127.0.0.1:8787/v1      # OpenAI apps
+export ANTHROPIC_BASE_URL=http://127.0.0.1:8787      # Claude apps
+```
+
+Every request now automatically gets prompt-injection blocking, reversible secret tokenization (including across SSE streams), tool-call firewalling, output exfiltration blocking, and runaway-loop protection.
+
+#### Option C — Scan Repos, MCP Configs & Run Red-Team Suites from CLI
+
+```bash
+# 1. Scan any repo (.cursorrules, SKILL.md, CLAUDE.md, mcp.json, prompts & source)
+node packages/cli/dist/bin.js scan .
+
+# 2. Run the 32-probe OWASP LLM Top 10 & Agentic red-team suite
+node packages/cli/dist/bin.js redteam
+
+# 3. Export GitHub Security SARIF 2.1 or standalone dark-mode HTML report
+node packages/cli/dist/bin.js scan . --format sarif --out vexguard.sarif
+node packages/cli/dist/bin.js redteam --format html --out redteam-report.html
+
+# 4. Audit an MCP server tool manifest before connecting your AI agent
+node packages/cli/dist/bin.js audit-mcp ./mcp.json
+```
+
+#### Option D — Embed in Your Code (`@vexguard/sdk`)
+
+```ts
+import { VexGuard, guardToolExecutor } from '@vexguard/sdk';
+
+const vg = new VexGuard({ policy: 'balanced' });
+
+// 1. Block prompt injections & jailbreaks before calling an LLM
+const verdict = await vg.guardPrompt(userInput);
+if (!verdict.allowed) {
+  throw new Error(`Blocked: ${verdict.findings[0]?.title}`);
+}
+
+// 2. Mask secrets/PII before sending, selectively restore PII on reply
+const { result, vault } = vg.redact(userInput);
+const safeReply = vault.rehydrate(llmReply, { allowedCategories: ['dlp.pii'] });
+
+// 3. Firewall AI agent tool calls (shell, path jail, SSRF/IMDS, SQL)
+const safeRunTool = guardToolExecutor(myToolRunner, {
+  firewallPolicy: {
+    path: { enabled: true, allowedRoots: ['/workspace/app'], blockSensitiveFiles: true },
+    ssrf: { enabled: true, blockPrivateNetworks: true, blockDangerousSchemes: true },
+  },
+});
+```
+
+#### Option E — Self-Host with Docker or Deploy to Cloudflare Workers
+
+```bash
+# Self-host the persistent proxy via Docker
+docker compose up --build
+```
+
+Or deploy the zero-dependency Edge AI Shield in [`deploy/cloudflare-worker/`](./deploy/cloudflare-worker).
+
+---
+
+## What VexGuard Protects Against
 
 | Threat Vector | Real-World Attack | How VexGuard Defends |
 | :--- | :--- | :--- |
@@ -103,55 +179,9 @@ Reproducible locally via `npm run benchmark` (see [benchmarks/RESULTS.md](./benc
 
 ---
 
-## Quick Code Examples
-
-### 1. Unified SDK (`@vexguard/sdk`)
-
-```ts
-import { VexGuard, guardToolExecutor } from '@vexguard/sdk';
-
-const vg = new VexGuard({ policy: 'balanced' });
-
-const verdict = await vg.guardPrompt(userInput);
-if (!verdict.allowed) {
-  console.error('Blocked:', verdict.findings[0]?.title);
-}
-
-// Wrap any AI agent tool executor with AgentFirewall
-const safeRunTool = guardToolExecutor(myToolRunner, {
-  firewallPolicy: {
-    path: { enabled: true, allowedRoots: ['/workspace/app'], blockSensitiveFiles: true },
-    ssrf: { enabled: true, blockPrivateNetworks: true, blockDangerousSchemes: true },
-  },
-});
-```
-
-### 2. Drop-In AI Security Proxy (`@vexguard/proxy`)
-
-```ts
-import { VexGuardProxyServer } from '@vexguard/proxy';
-
-const proxy = new VexGuardProxyServer({
-  port: 8787,
-  policy: 'balanced',
-  dlpMode: 'tokenize',
-  rehydrateCategories: ['dlp.pii'],
-  audit: { sqlitePath: '.vexguard/audit.sqlite' },
-});
-
-await proxy.start();
-// Point OPENAI_BASE_URL=http://127.0.0.1:8787/v1 — instant zero-code protection!
-```
-
-### 3. Deploy Anywhere
-- **Docker:** `docker compose up --build` (see [Dockerfile](./Dockerfile) & [docker-compose.yml](./docker-compose.yml))
-- **Cloudflare Workers:** ready-to-deploy edge shield template in [`deploy/cloudflare-worker/`](./deploy/cloudflare-worker)
-- **GitHub Actions CI (SARIF):** [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)
-
----
-
 ## Documentation & Community
 
+- [Complete Usage Guide](./docs/USAGE.md)
 - [Engineering Roadmap](./ROADMAP.md)
 - [Benchmark Methodology & Results](./benchmarks/RESULTS.md)
 - [Contributing Guide](./CONTRIBUTING.md)

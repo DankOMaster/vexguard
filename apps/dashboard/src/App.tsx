@@ -9,7 +9,8 @@ import { AgentGuardTab } from './components/AgentGuardTab.js';
 import { DlpVaultTab } from './components/DlpVaultTab.js';
 import { MonitorTab } from './components/MonitorTab.js';
 import { QuickTestTab } from './components/QuickTestTab.js';
-import { Sidebar, type NavTab } from './components/Sidebar.js';
+import { SetupTab } from './components/SetupTab.js';
+import { TopBar, type NavTab } from './components/TopBar.js';
 import {
   DashboardRuntime,
   type RuntimeMode,
@@ -37,7 +38,6 @@ export function App() {
   const [policy, setPolicy] = useState<VexGuardPolicy>(() => runtime.getPolicy());
   const [events, setEvents] = useState<TelemetryEvent[]>([]);
 
-  // Connect to live proxy SSE stream when mode === 'proxy'
   useEffect(() => {
     if (mode !== 'proxy') {
       setProxyStatus('local');
@@ -142,29 +142,25 @@ export function App() {
   const policyLabel = POLICY_LABELS[policy.id] ?? policy.name;
 
   return (
-    <div className="app-shell">
-      <Sidebar
+    <>
+      <TopBar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         mode={mode}
-        proxyUrl={proxyUrl}
         proxyStatus={proxyStatus}
         policyLabel={policyLabel}
         blockedCount={stats.blockedRequests}
-        onModeChange={setMode}
-        onProxyUrlChange={setProxyUrl}
+        onQuickToggleMode={() => setActiveTab('monitor')}
       />
 
-      <main className="main-area">
+      <main className="page-wrap">
         {activeTab === 'quick-test' && (
           <QuickTestTab
             onRunInspect={handleInspect}
             onRedactPreview={(text) => runtime.redactPreview(text)}
           />
         )}
-        {activeTab === 'secrets' && (
-          <DlpVaultTab onRedactPreview={(text) => runtime.redactPreview(text)} />
-        )}
+        {activeTab === 'secrets' && <DlpVaultTab />}
         {activeTab === 'agent-guard' && (
           <AgentGuardTab
             onRunInspect={handleInspect}
@@ -176,13 +172,18 @@ export function App() {
             stats={stats}
             events={events}
             policy={policy}
+            mode={mode}
+            proxyUrl={proxyUrl}
+            onModeChange={setMode}
+            onProxyUrlChange={setProxyUrl}
             onApplyPolicy={handleApplyPolicy}
             onRunInspect={handleInspect}
             onAuditMcp={(tools) => runtime.auditMcp(tools)}
             onClearEvents={handleClearEvents}
           />
         )}
+        {activeTab === 'setup' && <SetupTab />}
       </main>
-    </div>
+    </>
   );
 }
