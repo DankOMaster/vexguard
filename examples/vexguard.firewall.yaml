@@ -1,0 +1,40 @@
+# VexGuard Production AI Agent Firewall Policy
+id: org:production-agent
+name: Production AI Agent Guardrails
+
+tools:
+  defaultMode: allow
+  deny:
+    - exec_raw_*
+    - delete_database
+  requireApproval:
+    - git_push
+    - send_email
+    - stripe_*
+  allow:
+    - read_*
+    - search_*
+    - http_fetch
+
+mcpPoisoning:
+  enabled: true
+
+shell:
+  enabled: true
+  blockCommandChaining: false
+
+path:
+  enabled: true
+  blockSensitiveFiles: true
+  allowedRoots:
+    - /workspace/app
+
+ssrf:
+  enabled: true
+  blockPrivateNetworks: true
+  blockDangerousSchemes: true
+
+sql:
+  enabled: true
+  readOnlyMode: false
+  blockDestructive: true

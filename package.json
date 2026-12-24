@@ -1,0 +1,39 @@
+{
+  "name": "vexguard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source unified AI security platform — Prompt & DLP Shield, Agent/MCP Firewall, Drop-In LLM Proxy, OWASP Red-Team CLI, and Live Control Center.",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "npm run build -w @vexguard/core && npm run build -w @vexguard/analyzers && npm run build -w @vexguard/firewall && npm run build -w @vexguard/proxy && npm run build -w @vexguard/redteam && npm run build -w @vexguard/sdk && npm run build -w @vexguard/cli && npm run build -w @vexguard/dashboard",
+    "typecheck": "npm run typecheck -w @vexguard/core && npm run typecheck -w @vexguard/analyzers && npm run typecheck -w @vexguard/firewall && npm run typecheck -w @vexguard/proxy && npm run typecheck -w @vexguard/redteam && npm run typecheck -w @vexguard/sdk && npm run typecheck -w @vexguard/cli && npm run typecheck -w @vexguard/dashboard",
+    "dev:dashboard": "npm run dev -w @vexguard/dashboard",
+    "benchmark": "node benchmarks/run-benchmark.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "clean": "npm run clean --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.9"
+  },
+  "keywords": [
+    "ai-security",
+    "llm-security",
+    "prompt-injection",
+    "mcp-firewall",
+    "dlp",
+    "owasp-llm",
+    "red-teaming",
+    "ai-gateway"
+  ],
+  "license": "MIT"
+}

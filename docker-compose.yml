@@ -1,0 +1,14 @@
+services:
+  vexguard-proxy:
+    build: .
+    container_name: vexguard-proxy
+    ports:
+      - "8787:8787"
+    volumes:
+      - vexguard_data:/data
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+
+volumes:
+  vexguard_data:

@@ -1,0 +1,33 @@
+{
+  "name": "@vexguard/cli",
+  "version": "0.1.0",
+  "description": "Unified VexGuard CLI for AI security scanning, OWASP red-teaming, MCP manifest auditing, reversible DLP redaction, and launching the drop-in security proxy.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "vexguard": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@vexguard/core": "0.1.0",
+    "@vexguard/analyzers": "0.1.0",
+    "@vexguard/firewall": "0.1.0",
+    "@vexguard/proxy": "0.1.0",
+    "@vexguard/redteam": "0.1.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
+  },
+  "license": "MIT"
+}
